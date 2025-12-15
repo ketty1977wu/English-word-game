@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>单词闯关大挑战 (最新版)</title>
+    
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: '#4F46E5', 
+              secondary: '#EC4899',
+              success: '#10B981',
+              warning: '#F59E0B',
+              danger: '#EF4444',
+            },
+            animation: {
+              'bounce-short': 'bounce 1s infinite',
+            }
+          }
+        }
+      }
+    </script>
+
+    <!-- 引入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 引入 Babel 用于解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body {
+            overscroll-behavior-y: contain;
+            touch-action: manipulation;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f3f4f6;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c7c7c7; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+        
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: 0.5rem;
+        }
+        @media (min-width: 768px) {
+            .card-grid {
+                grid-template-columns: repeat(5, 1fr);
+                gap: 1rem;
+            }
+        }
+        
+        .shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        
+        /* 单个字母输入框样式 */
+        .letter-input {
+            width: 3rem;
+            height: 3rem;
+            text-align: center;
+            font-size: 1.5rem;
+            border: 2px solid #e0e7ff;
+            border-radius: 0.5rem;
+            margin: 0 0.25rem;
+            transition: all 0.2s;
+        }
+        .letter-input:focus {
+            outline: none;
+            border-color: #4F46E5;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+        }
+        .letter-input.correct {
+            background-color: #dcfce7;
+            border-color: #10B981;
+            color: #10B981;
+        }
+        .letter-input.error {
+            background-color: #fee2e2;
+            border-color: #EF4444;
+            color: #EF4444;
+        }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.1",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.1/",
+    "react/": "https://esm.sh/react@^19.2.1/"
+  }
+}
+</script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // ==========================================
+        // 1. 数据与工具
+        // ==========================================
+        const DEFAULT_WORDS = [
+            // Unit 1
+            { id: 'u1_1', en: 'old', cn: '老的；年纪大的', unit: 1 },
+            { id: 'u1_2', en: 'young', cn: '年轻的；岁数不大的', unit: 1 },
+            { id: 'u1_3', en: 'funny', cn: '滑稽的；可笑的', unit: 1 },
+            { id: 'u1_4', en: 'kind', cn: '体贴的；慈祥的；宽容的', unit: 1 },
+            { id: 'u1_5', en: 'strict', cn: '要求严格的；严厉的', unit: 1 },
+            { id: 'u1_6', en: 'polite', cn: '有礼貌的；客气的', unit: 1 },
+            { id: 'u1_7', en: 'hard-working', cn: '工作努力的；辛勤的', unit: 1 }, // 修正为连字符形式
+            { id: 'u1_8', en: 'helpful', cn: '有用的；愿意帮忙的', unit: 1 },
+            { id: 'u1_9', en: 'clever', cn: '聪明的；聪颖的', unit: 1 },
+            { id: 'u1_10', en: 'shy', cn: '羞怯的；腼腆的；怕生的', unit: 1 },
+            { id: 'u1_11', en: 'know', cn: '知道；了解', unit: 1 },
+            { id: 'u1_12', en: 'our', cn: '我们的', unit: 1 },
+            { id: 'u1_13', en: 'Ms', cn: '（用于女子的姓氏或姓名前，不指明婚否）女士', unit: 1 },
+            { id: 'u1_14', en: 'will', cn: '（谈及将来）将要', unit: 1 },
+            { id: 'u1_15', en: 'sometimes', cn: '有时；间或', unit: 1 },
+            { id: 'u1_16', en: 'robot', cn: '机器人', unit: 1 },
+            { id: 'u1_17', en: 'him', cn: '（用作宾语或表语）他', unit: 1 },
+            { id: 'u1_18', en: 'speak', cn: '会说；会讲（某种语言）；用（某种语言）说话', unit: 1 },
+            { id: 'u1_19', en: 'finish', cn: '完成；做好', unit: 1 },
+
+            // Unit 2
+            { id: 'u2_1', en: 'Monday', cn: '星期一', unit: 2 },
+            { id: 'u2_2', en: 'Tuesday', cn: '星期二', unit: 2 },
+            { id: 'u2_3', en: 'Wednesday', cn: '星期三', unit: 2 },
+            { id: 'u2_4', en: 'Thursday', cn: '星期四', unit: 2 },
+            { id: 'u2_5', en: 'Friday', cn: '星期五', unit: 2 },
+            { id: 'u2_6', en: 'Saturday', cn: '星期六', unit: 2 },
+            { id: 'u2_7', en: 'Sunday', cn: '星期日', unit: 2 },
+            { id: 'u2_8', en: 'weekend', cn: '周末', unit: 2 },
+            { id: 'u2_9', en: 'wash', cn: '洗', unit: 2 },
+            { id: 'u2_10', en: 'wash my clothes', cn: '洗我的衣服', unit: 2 },
+            { id: 'u2_11', en: 'watch', cn: '看', unit: 2 },
+            { id: 'u2_12', en: 'watch TV', cn: '看电视', unit: 2 },
+            { id: 'u2_13', en: 'do', cn: '做；干', unit: 2 },
+            { id: 'u2_14', en: 'do homework', cn: '做作业', unit: 2 },
+            { id: 'u2_15', en: 'read', cn: '看；读', unit: 2 },
+            { id: 'u2_16', en: 'read books', cn: '看书', unit: 2 },
+            { id: 'u2_17', en: 'play', cn: '踢；玩；参加（体育运动）', unit: 2 },
+            { id: 'u2_18', en: 'play football', cn: '踢足球', unit: 2 },
+            { id: 'u2_19', en: 'cooking', cn: '烹饪；烹调', unit: 2 },
+            { id: 'u2_20', en: 'often', cn: '时常；常常', unit: 2 },
+            { id: 'u2_21', en: 'park', cn: '公园', unit: 2 },
+            { id: 'u2_22', en: 'tired', cn: '疲倦的', unit: 2 },
+            { id: 'u2_23', en: 'sport', cn: '体育运动', unit: 2 },
+            { id: 'u2_24', en: 'play sports', cn: '做体育运动', unit: 2 },
+            { id: 'u2_25', en: 'should', cn: '（常用于纠正别人）应该，应当', unit: 2 },
+            { id: 'u2_26', en: 'every', cn: '每一个，每个', unit: 2 },
+            { id: 'u2_27', en: 'day', cn: '一天；一日', unit: 2 },
+            { id: 'u2_28', en: 'schedule', cn: '工作计划；日程安排', unit: 2 },
+
+            // Unit 3
+            { id: 'u3_1', en: 'sandwich', cn: '三明治', unit: 3 },
+            { id: 'u3_2', en: 'salad', cn: '蔬菜沙拉；混合沙拉', unit: 3 },
+            { id: 'u3_3', en: 'hamburger', cn: '汉堡包', unit: 3 },
+            { id: 'u3_4', en: 'ice cream', cn: '冰激凌', unit: 3 },
+            { id: 'u3_5', en: 'tea', cn: '茶；茶水', unit: 3 },
+            { id: 'u3_6', en: 'fresh', cn: '新鲜的；刚摘的', unit: 3 },
+            { id: 'u3_7', en: 'healthy', cn: '健康的', unit: 3 },
+            { id: 'u3_8', en: 'delicious', cn: '美味的；可口的', unit: 3 },
+            { id: 'u3_9', en: 'hot', cn: '辣的；辛辣的', unit: 3 },
+            { id: 'u3_10', en: 'sweet', cn: '含糖的；甜的', unit: 3 },
+            { id: 'u3_11', en: 'drink', cn: '喝；饮', unit: 3 },
+            { id: 'u3_12', en: 'thirsty', cn: '渴的；口渴的', unit: 3 },
+            { id: 'u3_13', en: 'favourite', cn: '特别喜爱的', unit: 3 },
+            { id: 'u3_14', en: 'food', cn: '食物', unit: 3 },
+            { id: 'u3_15', en: 'Dear', cn: '（用于信函抬头的名字或头衔前）亲爱的', unit: 3 },
+            { id: 'u3_16', en: 'onion', cn: '洋葱；葱头', unit: 3 },
+
+            // Unit 4
+            { id: 'u4_1', en: 'sing', cn: '唱；唱歌', unit: 4 },
+            { id: 'u4_2', en: 'song', cn: '歌曲', unit: 4 },
+            { id: 'u4_3', en: 'sing English songs', cn: '唱英文歌曲', unit: 4 },
+            { id: 'u4_4', en: 'play the pipa', cn: '弹琵琶', unit: 4 },
+            { id: 'u4_5', en: 'kung fu', cn: '功夫；武术', unit: 4 },
+            { id: 'u4_6', en: 'do kung fu', cn: '练武术', unit: 4 },
+            { id: 'u4_7', en: 'dance', cn: '跳舞', unit: 4 },
+            { id: 'u4_8', en: 'draw', cn: '画', unit: 4 },
+            { id: 'u4_9', en: 'cartoon', cn: '漫画', unit: 4 },
+            { id: 'u4_10', en: 'draw cartoons', cn: '画漫画', unit: 4 },
+            { id: 'u4_11', en: 'cook', cn: '烹调；烹饪', unit: 4 },
+            { id: 'u4_12', en: 'swim', cn: '游泳', unit: 4 },
+            { id: 'u4_13', en: 'play basketball', cn: '打篮球', unit: 4 },
+            { id: 'u4_14', en: 'ping pong', cn: '乒乓球', unit: 4 },
+            { id: 'u4_15', en: 'play ping pong', cn: '打乒乓球', unit: 4 },
+            { id: 'u4_16', en: 'speak English', cn: '说英语', unit: 4 },
+            { id: 'u4_17', en: 'we will', cn: '我们将要', unit: 4 },
+            { id: 'u4_18', en: 'party', cn: '聚会；派对', unit: 4 },
+            { id: 'u4_19', en: 'next', cn: '下一个的；紧接着的；接下来的', unit: 4 },
+            { id: 'u4_20', en: 'wonderful', cn: '极好的；了不起的', unit: 4 },
+            { id: 'u4_21', en: 'learn', cn: '学；学习；学会', unit: 4 },
+            { id: 'u4_22', en: 'any', cn: '任何的；任一的', unit: 4 },
+            { id: 'u4_23', en: 'problem', cn: '问题', unit: 4 },
+            { id: 'u4_24', en: 'no problem', cn: '没问题', unit: 4 },
+            { id: 'u4_25', en: 'want', cn: '要；想要', unit: 4 },
+            { id: 'u4_26', en: 'send', cn: '邮寄；发送', unit: 4 },
+            { id: 'u4_27', en: 'email', cn: '电子邮件', unit: 4 },
+            { id: 'u4_28', en: 'at', cn: '（后面接邮件地址）', unit: 4 },
+
+            // Unit 5
+            { id: 'u5_1', en: 'clock', cn: '时钟；钟', unit: 5 },
+            { id: 'u5_2', en: 'plant', cn: '植物', unit: 5 },
+            { id: 'u5_3', en: 'bottle', cn: '瓶子', unit: 5 },
+            { id: 'u5_4', en: 'water bottle', cn: '水瓶', unit: 5 },
+            { id: 'u5_5', en: 'bike', cn: '自行车；脚踏车', unit: 5 },
+            { id: 'u5_6', en: 'photo', cn: '照片；相片', unit: 5 },
+            { id: 'u5_7', en: 'front', cn: '正面', unit: 5 },
+            { id: 'u5_8', en: 'in front of', cn: '在……前面', unit: 5 },
+            { id: 'u5_9', en: 'between', cn: '在……中间', unit: 5 },
+            { id: 'u5_10', en: 'above', cn: '在（或向）……上面', unit: 5 },
+            { id: 'u5_11', en: 'beside', cn: '在旁边（附近）', unit: 5 },
+            { id: 'u5_12', en: 'behind', cn: '在（或向）……后面', unit: 5 },
+            { id: 'u5_13', en: 'there', cn: '（表示存在或发生）', unit: 5 },
+            { id: 'u5_14', en: 'grandparent', cn: '祖父；祖母；外祖父；外祖母', unit: 5 },
+            { id: 'u5_15', en: 'their', cn: '他们的；她们的；它们的', unit: 5 },
+            { id: 'u5_16', en: 'house', cn: '房屋；房子；住宅', unit: 5 },
+            { id: 'u5_17', en: 'lot', cn: '大量；许多', unit: 5 },
+            { id: 'u5_18', en: 'lots of', cn: '大量；许多', unit: 5 },
+            { id: 'u5_19', en: 'flower', cn: '花；花朵', unit: 5 },
+            { id: 'u5_20', en: 'move', cn: '搬家', unit: 5 },
+            { id: 'u5_21', en: 'dirty', cn: '肮脏的', unit: 5 },
+            { id: 'u5_22', en: 'everywhere', cn: '处处；到处', unit: 5 },
+            { id: 'u5_23', en: 'mouse', cn: '老鼠', unit: 5 },
+            { id: 'u5_24', en: 'live', cn: '住；居住', unit: 5 },
+            { id: 'u5_25', en: 'nature', cn: '自然界；大自然', unit: 5 },
+
+            // Unit 6
+            { id: 'u6_1', en: 'forest', cn: '森林；林区', unit: 6 },
+            { id: 'u6_2', en: 'river', cn: '河；江', unit: 6 },
+            { id: 'u6_3', en: 'lake', cn: '湖；湖泊', unit: 6 },
+            { id: 'u6_4', en: 'mountain', cn: '高山；山岳', unit: 6 },
+            { id: 'u6_5', en: 'hill', cn: '山丘；小山', unit: 6 },
+            { id: 'u6_6', en: 'tree', cn: '树；树木；乔木', unit: 6 },
+            { id: 'u6_7', en: 'bridge', cn: '桥', unit: 6 },
+            { id: 'u6_8', en: 'building', cn: '建筑物；房子；楼房', unit: 6 },
+            { id: 'u6_9', en: 'village', cn: '村庄；村镇', unit: 6 },
+            { id: 'u6_10', en: 'house', cn: '房屋；房子；住宅', unit: 6 },
+            { id: 'u6_11', en: 'boating', cn: '划船', unit: 6 },
+            { id: 'u6_12', en: 'go boating', cn: '去划船', unit: 6 },
+            { id: 'u6_13', en: "aren't", cn: '不是', unit: 6 },
+            { id: 'u6_14', en: 'rabbit', cn: '兔；野兔', unit: 6 },
+            { id: 'u6_15', en: 'high', cn: '高的', unit: 6 }
+        ];
+
+        // 语音播放逻辑
+        const playOnlineAudio = (text) => {
+            const url = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=2`;
+            new Audio(url).play().catch(e => console.error("Audio error", e));
+        };
+
+        const speakWord = (text) => {
+            if ('speechSynthesis' in window) {
+                const synth = window.speechSynthesis;
+                synth.cancel();
+                const voices = synth.getVoices();
+                if (voices.length === 0) { playOnlineAudio(text); return; }
+                const u = new SpeechSynthesisUtterance(text);
+                const enVoice = voices.find(v => v.lang.includes('en'));
+                if (enVoice) u.voice = enVoice;
+                u.rate = 0.8;
+                u.onerror = () => playOnlineAudio(text);
+                try { synth.speak(u); } catch (e) { playOnlineAudio(text); }
+            } else {
+                playOnlineAudio(text);
+            }
+        };
+
+        const unlockAudio = () => {
+            new Audio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAGZGF0YQQAAAAAAA==").play().catch(()=>{});
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        };
+
+        if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
+
+        // ==========================================
+        // 2. 通用组件
+        // ==========================================
+        const Button = ({ children, variant = 'primary', size = 'md', className = '', ...props }) => {
+            const variants = {
+                primary: "bg-primary text-white hover:bg-indigo-700 shadow-md",
+                secondary: "bg-secondary text-white hover:bg-pink-600 shadow-md",
+                success: "bg-success text-white hover:bg-emerald-600 shadow-md",
+                danger: "bg-danger text-white hover:bg-red-600 shadow-md",
+                outline: "border-2 border-primary text-primary bg-white hover:bg-indigo-50",
+            };
+            const sizes = { sm: "px-3 py-1 text-sm", md: "px-6 py-3 text-lg", lg: "px-8 py-4 text-xl" };
+            return (
+                <button className={`font-bold rounded-xl transition-all active:scale-95 ${variants[variant]} ${sizes[size]} ${className}`} {...props}>
+                    {children}
+                </button>
+            );
+        };
+
+        const WordImporter = ({ allWords, currentUnit, onWordsSelected, onImportCustom, onDeleteUnit }) => {
+            const [showImport, setShowImport] = React.useState(false);
+            const [textInput, setTextInput] = React.useState('');
+            const [targetUnit, setTargetUnit] = React.useState(1);
+            const [isManageMode, setIsManageMode] = React.useState(false);
+
+            const units = React.useMemo(() => [...new Set(allWords.map(w => w.unit))].sort((a,b)=>a-b), [allWords]);
+
+            const handleImport = () => {
+                if (!textInput.trim()) return;
+                const newWords = [];
+                textInput.split('\n').forEach((line, idx) => {
+                    const parts = line.trim().split(/,|，/);
+                    if (parts.length >= 2) {
+                        newWords.push({
+                            id: `c_${Date.now()}_${idx}`,
+                            en: parts[0].trim(),
+                            cn: parts[1].trim(),
+                            unit: targetUnit
+                        });
+                    }
+                });
+                if (newWords.length > 0) {
+                    onImportCustom(newWords);
+                    setTextInput('');
+                    setShowImport(false);
+                    alert(`已导入 ${newWords.length} 个单词到第 ${targetUnit} 单元`);
+                } else {
+                    alert('格式错误，请使用：apple,苹果');
+                }
+            };
+
+            const handleUnitClick = (u) => {
+                if (isManageMode) {
+                    onDeleteUnit(u);
+                } else {
+                    onWordsSelected(u === 'all' ? allWords : allWords.filter(w => w.unit === u), u);
+                }
+            };
+
+            return (
+                <div className="bg-white p-4 rounded-xl shadow mb-6">
+                    <div className="flex justify-between items-center mb-4">
+                        <h2 className="font-bold text-gray-700">📚 词库选择 ({allWords.length}词)</h2>
+                        <div className="space-x-2 text-sm">
+                            <button onClick={() => {setIsManageMode(!isManageMode); setShowImport(false)}} 
+                                className={`${isManageMode ? 'bg-red-100 text-red-600' : 'text-gray-500'} px-2 py-1 rounded`}>
+                                {isManageMode ? '完成' : '管理'}
+                            </button>
+                            <button onClick={() => {setShowImport(!showImport); setIsManageMode(false)}} className="text-primary underline">
+                                {showImport ? '取消' : '导入'}
+                            </button>
+                        </div>
+                    </div>
+
+                    {showImport && (
+                        <div className="bg-indigo-50 p-3 rounded mb-4 border border-indigo-100 animate-fade-in">
+                            <div className="flex items-center mb-2">
+                                <span className="text-sm font-bold mr-2">存入单元:</span>
+                                <input type="number" min="1" value={targetUnit} onChange={e=>setTargetUnit(parseInt(e.target.value)||1)} 
+                                    className="w-16 text-center border rounded font-bold" />
+                            </div>
+                            <textarea className="w-full p-2 text-sm border rounded h-24 mb-2" 
+                                placeholder="apple,苹果&#10;banana,香蕉" value={textInput} onChange={e=>setTextInput(e.target.value)} />
+                            <Button size="sm" onClick={handleImport}>确认导入</Button>
+                        </div>
+                    )}
+
+                    <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant={currentUnit === 'all' && !isManageMode ? 'primary' : 'outline'} 
+                            onClick={() => handleUnitClick('all')} disabled={isManageMode} className={isManageMode?'opacity-50':''}>
+                            全部
+                        </Button>
+                        {units.map(u => (
+                            <div key={u} className="relative">
+                                <Button size="sm" variant={isManageMode ? 'danger' : (currentUnit === u ? 'primary' : 'outline')} 
+                                    onClick={() => handleUnitClick(u)}>
+                                    第{u}单元
+                                </Button>
+                                {isManageMode && <div className="absolute -top-2 -right-2 bg-red-600 text-white w-4 h-4 rounded-full flex items-center justify-center text-xs">×</div>}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        // ==========================================
+        // 3. 游戏组件
+        // ==========================================
+
+        // --- 游戏 1: 听音辨词 (全单元, 3选1) ---
+        const GameListening = ({ words, onComplete, onExit }) => {
+            // 使用全部单词
+            const [queue, setQueue] = React.useState([]);
+            const [idx, setIdx] = React.useState(0);
+            const [options, setOptions] = React.useState([]);
+            const [status, setStatus] = React.useState('playing');
+            const [timeLeft, setTimeLeft] = React.useState(5);
+            const [totalSeconds, setTotalSeconds] = React.useState(0);
+            const [isPlaying, setIsPlaying] = React.useState(false);
+            const timerRef = React.useRef(null);
+            const totalTimerRef = React.useRef(null);
+
+            React.useEffect(() => {
+                // 打乱所有单词作为题目队列
+                setQueue([...words].sort(() => 0.5 - Math.random()));
+            }, [words]);
+
+            React.useEffect(() => {
+                if (status !== 'playing' || queue.length === 0) return;
+                const cur = queue[idx];
+                
+                // 3选1：1个正确 + 2个干扰
+                const others = words.filter(w => w.id !== cur.id).sort(() => 0.5 - Math.random()).slice(0, 2);
+                // 如果干扰项不足（例如总单词只有1个），则重复正确答案（防止崩溃）
+                const finalOptions = [cur, ...others];
+                setOptions(finalOptions.sort(() => 0.5 - Math.random()));
+                
+                setTimeLeft(5);
+                setTimeout(() => playSound(cur.en), 500);
+            }, [idx, queue, status]);
+
+            React.useEffect(() => {
+                if (status !== 'playing') return;
+                timerRef.current = setInterval(() => setTimeLeft(p => {
+                    if (p <= 1) { setStatus('failed'); return 0; }
+                    return p - 1;
+                }), 1000);
+                totalTimerRef.current = setInterval(() => setTotalSeconds(s => s + 1), 1000);
+                return () => { clearInterval(timerRef.current); clearInterval(totalTimerRef.current); };
+            }, [status, idx]);
+
+            const playSound = (txt) => {
+                setIsPlaying(true);
+                speakWord(txt);
+                setTimeout(() => setIsPlaying(false), 1000);
+            };
+
+            const handleSelect = (opt) => {
+                if (status !== 'playing') return;
+                if (opt.id === queue[idx].id) {
+                    if (idx + 1 >= queue.length) {
+                        setStatus('success');
+                        setTimeout(() => onComplete(true, totalSeconds), 500);
+                    } else {
+                        setIdx(p => p + 1);
+                    }
+                } else {
+                    setStatus('failed');
+                }
+            };
+
+            if (status === 'failed') return <ResultScreen success={false} onExit={onExit} word={queue[idx]} />;
+            if (status === 'success') return <div className="p-10 text-center text-2xl font-bold text-success">🎉 通关中...</div>;
+            if (queue.length === 0) return null;
+
+            return (
+                <div className="max-w-xl mx-auto p-4 flex flex-col h-full">
+                    <div className="flex justify-between mb-8 font-bold text-xl text-gray-700">
+                        <span>🔊 听音辨词</span>
+                        <span>{idx + 1} / {queue.length}</span>
+                        <span className={timeLeft <= 2 ? 'text-red-500 animate-pulse' : ''}>⏰ {timeLeft}s</span>
+                    </div>
+                    
+                    <div className="flex-grow flex flex-col justify-center">
+                        <div onClick={() => playSound(queue[idx].en)} 
+                            className={`w-32 h-32 mx-auto rounded-full flex items-center justify-center mb-12 shadow-xl transition-all active:scale-95 cursor-pointer
+                            ${isPlaying ? 'bg-pink-500 scale-110' : 'bg-primary'}`}>
+                            <svg className="w-16 h-16 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /></svg>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-4">
+                            {options.map(o => (
+                                <button key={o.id} onClick={() => handleSelect(o)} 
+                                    className="bg-white border-2 border-indigo-100 hover:border-primary hover:bg-indigo-50 text-xl font-bold py-4 rounded-xl shadow-sm transition-all">
+                                    {o.en}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 游戏 2: 单词配对 (分批次) ---
+        const GameMatching = ({ words, onComplete, onExit }) => {
+            const BATCH_SIZE = 10; // 每批10个单词 (20张卡片)
+            const [batchIdx, setBatchIdx] = React.useState(0);
+            const [cards, setCards] = React.useState([]);
+            const [sel, setSel] = React.useState(null);
+            const [timeLeft, setTimeLeft] = React.useState(120); // 每批2分钟
+            const [totalSeconds, setTotalSeconds] = React.useState(0);
+            const timerRef = React.useRef(null);
+            const totalTimerRef = React.useRef(null);
+
+            // 初始化当前批次
+            React.useEffect(() => {
+                const start = batchIdx * BATCH_SIZE;
+                const slice = words.slice(start, start + BATCH_SIZE);
+
+                if (slice.length === 0) {
+                    onComplete(true, totalSeconds);
+                    return;
+                }
+
+                const newCards = [];
+                slice.forEach(w => {
+                    newCards.push({ id: w.id+'_en', wordId: w.id, text: w.en, type: 'en', matched: false });
+                    newCards.push({ id: w.id+'_cn', wordId: w.id, text: w.cn, type: 'cn', matched: false });
+                });
+                setCards(newCards.sort(() => 0.5 - Math.random()));
+                setTimeLeft(120); // 重置倒计时
+            }, [batchIdx, words]);
+
+            // 计时器
+            React.useEffect(() => {
+                timerRef.current = setInterval(() => {
+                    setTimeLeft(p => { if (p <= 1) { return 0; } return p - 1; });
+                }, 1000);
+                totalTimerRef.current = setInterval(() => setTotalSeconds(s => s + 1), 1000);
+                return () => { clearInterval(timerRef.current); clearInterval(totalTimerRef.current); };
+            }, [batchIdx]); // 每批次重置计时逻辑引用
+
+            // 失败判定
+            if (timeLeft <= 0) return <ResultScreen success={false} onExit={onExit} msg="时间到！" />;
+
+            const handleClick = (card) => {
+                if (card.matched) return;
+                if (sel === card.id) { setSel(null); return; }
+                if (!sel) { setSel(card.id); return; }
+
+                const first = cards.find(c => c.id === sel);
+                if (first.wordId === card.wordId && first.type !== card.type) {
+                    // 配对成功
+                    const newCards = cards.map(c => (c.id === first.id || c.id === card.id) ? {...c, matched: true} : c);
+                    setCards(newCards);
+                    setSel(null);
+                    
+                    // 检查本批次是否完成
+                    if (newCards.every(c => c.matched)) {
+                        setTimeout(() => {
+                            setBatchIdx(p => p + 1);
+                        }, 500);
+                    }
+                } else {
+                    setSel(card.id);
+                }
+            };
+
+            const totalBatches = Math.ceil(words.length / BATCH_SIZE);
+
+            return (
+                <div className="max-w-5xl mx-auto p-2">
+                    <div className="flex justify-between items-center mb-4 sticky top-0 bg-[#f3f4f6] z-10 py-2">
+                        <span className="font-bold text-primary text-lg">🔗 单词配对 (第 {batchIdx + 1}/{totalBatches} 组)</span>
+                        <span className={`font-mono text-xl font-bold ${timeLeft < 30 ? 'text-red-500' : ''}`}>
+                            {Math.floor(timeLeft/60)}:{(timeLeft%60).toString().padStart(2,'0')}
+                        </span>
+                    </div>
+                    <div className="card-grid">
+                        {cards.map(c => {
+                            if (c.matched) return <div key={c.id} className="invisible"></div>;
+                            const isSel = sel === c.id;
+                            return (
+                                <button key={c.id} onClick={() => handleClick(c)} 
+                                    className={`h-20 rounded-xl shadow-md font-bold text-sm md:text-base break-words p-1 transition-all active:scale-95
+                                    ${isSel ? 'bg-primary text-white ring-4 ring-indigo-200 scale-105 z-10' : 'bg-white text-gray-700'}`}>
+                                    {c.text}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 游戏 3: 单词填空 (全单元, 逐个字母填入) ---
+        const GameSpelling = ({ words, onComplete, onExit }) => {
+            const [queue, setQueue] = React.useState([]);
+            const [idx, setIdx] = React.useState(0);
+            const [userInputs, setUserInputs] = React.useState([]);
+            const [inputStatuses, setInputStatuses] = React.useState([]); // 'empty' | 'correct' | 'error'
+            const [totalSeconds, setTotalSeconds] = React.useState(0);
+            const [shake, setShake] = React.useState(false);
+            const inputRefs = React.useRef([]);
+
+            React.useEffect(() => {
+                setQueue([...words].sort(() => 0.5 - Math.random()));
+                const timer = setInterval(() => setTotalSeconds(s => s + 1), 1000);
+                return () => clearInterval(timer);
+            }, [words]);
+
+            // 初始化当前单词的输入框
+            React.useEffect(() => {
+                if (queue.length === 0) return;
+                const currentWord = queue[idx];
+                const wordLength = currentWord.en.length;
+                
+                // 重置输入状态
+                setUserInputs(Array(wordLength).fill(''));
+                setInputStatuses(Array(wordLength).fill('empty'));
+                
+                // 重置ref
+                inputRefs.current = Array(wordLength).fill(null);
+                
+                // 聚焦第一个输入框
+                setTimeout(() => inputRefs.current[0]?.focus(), 100);
+            }, [idx, queue]);
+
+            // 处理单个字母输入（允许连字符-）
+            const handleInputChange = (e, index) => {
+                // 允许输入小写字母和连字符-
+                const value = e.target.value.toLowerCase().replace(/[^a-z-]/g, '');
+                if (value.length > 1) return; // 只允许输入单个字符
+
+                const newInputs = [...userInputs];
+                newInputs[index] = value;
+                setUserInputs(newInputs);
+
+                // 如果输入了字符，自动跳转到下一个输入框
+                if (value && index < userInputs.length - 1) {
+                    inputRefs.current[index + 1]?.focus();
+                }
+            };
+
+            // 处理键盘导航
+            const handleKeyDown = (e, index) => {
+                // 回退键
+                if (e.key === 'Backspace' && !userInputs[index] && index > 0) {
+                    inputRefs.current[index - 1]?.focus();
+                }
+                // 回车键提交
+                else if (e.key === 'Enter') {
+                    handleSubmit();
+                }
+            };
+
+            // 提交检查
+            const handleSubmit = () => {
+                const cur = queue[idx];
+                const userWord = userInputs.join('');
+                const correctWord = cur.en.toLowerCase();
+
+                // 检查每个字符是否正确（包括连字符）
+                const newStatuses = userInputs.map((char, index) => {
+                    if (char === correctWord[index]) return 'correct';
+                    return char ? 'error' : 'empty';
+                });
+                setInputStatuses(newStatuses);
+
+                // 如果全部正确
+                if (userWord === correctWord) {
+                    setTimeout(() => {
+                        setUserInputs([]);
+                        setInputStatuses([]);
+                        
+                        if (idx + 1 >= queue.length) {
+                            onComplete(true, totalSeconds);
+                        } else {
+                            setIdx(p => p + 1);
+                        }
+                    }, 500);
+                } else {
+                    // 有错误，震动提示
+                    setShake(true);
+                    setTimeout(() => setShake(false), 500);
+                    
+                    // 聚焦第一个错误的输入框
+                    const firstErrorIndex = newStatuses.findIndex(status => status === 'error');
+                    const firstEmptyIndex = newStatuses.findIndex(status => status === 'empty');
+                    
+                    if (firstErrorIndex !== -1) {
+                        inputRefs.current[firstErrorIndex]?.focus();
+                    } else if (firstEmptyIndex !== -1) {
+                        inputRefs.current[firstEmptyIndex]?.focus();
+                    }
+                }
+            };
+
+            if (queue.length === 0) return null;
+            const currentWord = queue[idx];
+
+            return (
+                <div className="max-w-xl mx-auto p-6 flex flex-col h-full justify-center">
+                    <div className="flex justify-between mb-8 font-bold text-gray-600">
+                        <span>✍️ 单词填空</span>
+                        <span>{idx + 1} / {queue.length}</span>
+                        <span>⏱ {totalSeconds}s</span>
+                    </div>
+                    
+                    <div className={`bg-white rounded-2xl shadow-xl p-8 text-center mb-8 ${shake ? 'shake' : ''}`}>
+                        <p className="text-2xl text-gray-500 mb-6 font-bold">{currentWord.cn}</p>
+                        
+                        {/* 字母输入框 */}
+                        <div className="flex justify-center items-center mb-8">
+                            {Array(currentWord.en.length).fill(0).map((_, index) => (
+                                <input
+                                    key={index}
+                                    ref={el => inputRefs.current[index] = el}
+                                    type="text"
+                                    value={userInputs[index] || ''}
+                                    onChange={(e) => handleInputChange(e, index)}
+                                    onKeyDown={(e) => handleKeyDown(e, index)}
+                                    className={`letter-input ${inputStatuses[index] === 'correct' ? 'correct' : inputStatuses[index] === 'error' ? 'error' : ''}`}
+                                    maxLength={1}
+                                    autoComplete="off"
+                                    autoCapitalize="off"
+                                />
+                            ))}
+                        </div>
+                        
+                        <Button className="w-full mt-6 py-4" onClick={handleSubmit}>提交答案</Button>
+                        <div className="mt-4 text-sm text-gray-400">提示：逐个输入字母或连字符(-)，按回车可提交</div>
+                    </div>
+                </div>
+            );
+        };
+
+        const ResultScreen = ({ success, onExit, msg, word }) => (
+            <div className="flex flex-col items-center justify-center h-full p-6 text-center">
+                <div className="text-6xl mb-6">{success ? '🏆' : '😢'}</div>
+                <h2 className={`text-3xl font-bold mb-4 ${success ? 'text-success' : 'text-danger'}`}>
+                    {success ? '你是最强者！' : (msg || '闯关失败')}
+                </h2>
+                {!success && word && <p className="mb-8 text-xl text-gray-600">正确答案: <strong>{word.en}</strong></p>}
+                <Button onClick={onExit} size="lg">返回主菜单</Button>
+            </div>
+        );
+
+        // ==========================================
+        // 4. 主程序
+        // ==========================================
+        const App = () => {
+            const [allWords, setAllWords] = React.useState(DEFAULT_WORDS);
+            const [activeWords, setActiveWords] = React.useState([]);
+            const [selectedUnit, setSelectedUnit] = React.useState('all');
+            const [gameType, setGameType] = React.useState('menu');
+            const [lastResult, setLastResult] = React.useState(null);
+            
+            // 成绩状态: { listening: 120, matching: null, spelling: 200 }
+            const [scores, setScores] = React.useState({ listening: null, matching: null, spelling: null });
+
+            React.useEffect(() => {
+                updateActiveWords('all', DEFAULT_WORDS);
+            }, []);
+
+            const updateActiveWords = (unit, source) => {
+                const filtered = unit === 'all' ? source : source.filter(w => w.unit === unit);
+                setActiveWords(filtered);
+                // 切换单元时重置成绩
+                if (unit !== selectedUnit) {
+                    setScores({ listening: null, matching: null, spelling: null });
+                }
+            };
+
+            const handleWordsSelected = (words, unit) => {
+                setSelectedUnit(unit);
+                updateActiveWords(unit, allWords);
+            };
+
+            const handleImportCustom = (newWords) => {
+                const updated = [...allWords, ...newWords];
+                setAllWords(updated);
+                // 自动跳转到新导入的单元
+                const u = newWords[0].unit;
+                setSelectedUnit(u);
+                updateActiveWords(u, updated);
+            };
+
+            const handleDeleteUnit = (u) => {
+                if(!confirm(`确定删除第 ${u} 单元?`)) return;
+                const remaining = allWords.filter(w => w.unit !== u);
+                setAllWords(remaining);
+                if(selectedUnit === u) {
+                    setSelectedUnit('all');
+                    updateActiveWords('all', remaining);
+                } else {
+                    updateActiveWords(selectedUnit, remaining);
+                }
+            };
+
+            const handleGameComplete = (success, time) => {
+                if (success) {
+                    setScores(prev => ({ ...prev, [gameType]: time }));
+                }
+                setLastResult({ success, timeSpent: time });
+                setGameType('menu');
+            };
+
+            const startGame = (type) => {
+                unlockAudio();
+                setLastResult(null);
+                setGameType(type);
+            };
+
+            if (gameType === 'menu') {
+                return (
+                    <div className="min-h-screen bg-gray-50 pb-10">
+                        <div className="bg-white shadow-sm mb-6 pt-8 pb-6 px-4 text-center">
+                            <h1 className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary mb-2">
+                                单词闯关大挑战
+                            </h1>
+                            <p className="text-gray-500">听音辨词 • 中英配对 • 单词填空</p>
+                        </div>
+
+                        <div className="container mx-auto px-4 max-w-4xl">
+                            {lastResult?.success && (
+                                <div className="mb-6 p-4 bg-yellow-50 rounded-xl border-l-4 border-warning text-center animate-bounce-short">
+                                    <h2 className="text-xl font-bold text-amber-800">🏆 上次挑战成功! 用时 {lastResult.timeSpent} 秒</h2>
+                                </div>
+                            )}
+
+                            <WordImporter 
+                                allWords={allWords} 
+                                currentUnit={selectedUnit}
+                                onWordsSelected={handleWordsSelected}
+                                onImportCustom={handleImportCustom}
+                                onDeleteUnit={handleDeleteUnit}
+                            />
+
+                            <div className="text-center mb-4 text-gray-500 font-bold">
+                                当前单元: {selectedUnit === 'all' ? '全部' : `第 ${selectedUnit} 单元`} ({activeWords.length} 词)
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                                <div className="bg-white rounded-2xl p-6 shadow-lg border-t-4 border-indigo-500 text-center flex flex-col">
+                                    <div className="text-5xl mb-2">👂</div>
+                                    <h3 className="font-bold text-xl mb-1">听音辨词</h3>
+                                    <p className="text-sm text-gray-400 mb-4">全单元随机 • 3选1</p>
+                                    <Button onClick={() => startGame('listening')} className="w-full mt-auto">开始</Button>
+                                </div>
+                                <div className="bg-white rounded-2xl p-6 shadow-lg border-t-4 border-pink-500 text-center flex flex-col">
+                                    <div className="text-5xl mb-2">🔗</div>
+                                    <h3 className="font-bold text-xl mb-1">中英配对</h3>
+                                    <p className="text-sm text-gray-400 mb-4">全单元 • 分批消除</p>
+                                    <Button variant="secondary" onClick={() => startGame('matching')} className="w-full mt-auto">开始</Button>
+                                </div>
+                                <div className="bg-white rounded-2xl p-6 shadow-lg border-t-4 border-emerald-500 text-center flex flex-col">
+                                    <div className="text-5xl mb-2">✍️</div>
+                                    <h3 className="font-bold text-xl mb-1">单词填空</h3>
+                                    <p className="text-sm text-gray-400 mb-4">全单元 • 逐个字母填入（支持连字符）</p>
+                                    <Button variant="success" onClick={() => startGame('spelling')} className="w-full mt-auto">开始</Button>
+                                </div>
+                            </div>
+
+                            {/* 本单元成绩栏 */}
+                            <div className="bg-white rounded-xl shadow p-4">
+                                <h3 className="font-bold text-gray-700 mb-4 border-b pb-2">📊 本单元最佳成绩</h3>
+                                <div className="grid grid-cols-3 gap-4 text-center">
+                                    <div className="p-2 bg-gray-50 rounded">
+                                        <div className="text-xs text-gray-500">听音辨词</div>
+                                        <div className={`font-bold text-lg ${scores.listening ? 'text-primary' : 'text-gray-300'}`}>
+                                            {scores.listening ? `${scores.listening}秒` : '--'}
+                                        </div>
+                                    </div>
+                                    <div className="p-2 bg-gray-50 rounded">
+                                        <div className="text-xs text-gray-500">中英配对</div>
+                                        <div className={`font-bold text-lg ${scores.matching ? 'text-secondary' : 'text-gray-300'}`}>
+                                            {scores.matching ? `${scores.matching}秒` : '--'}
+                                        </div>
+                                    </div>
+                                    <div className="p-2 bg-gray-50 rounded">
+                                        <div className="text-xs text-gray-500">单词填空</div>
+                                        <div className={`font-bold text-lg ${scores.spelling ? 'text-success' : 'text-gray-300'}`}>
+                                            {scores.spelling ? `${scores.spelling}秒` : '--'}
+                                        </div>
+                                    </div>
+                                </div>
+                                {scores.listening && scores.matching && scores.spelling && (
+                                    <div className="mt-4 p-3 bg-gradient-to-r from-yellow-200 to-amber-200 rounded text-center text-amber-900 font-bold animate-pulse">
+                                        👑 你是最强者！总用时: {scores.listening + scores.matching + scores.spelling} 秒
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen flex flex-col bg-gray-50">
+                    <div className="bg-white shadow px-4 py-3 flex items-center justify-between z-20">
+                        <button onClick={() => setGameType('menu')} className="text-gray-600 font-bold text-lg">← 退出</button>
+                        <h1 className="font-bold text-gray-800">
+                            {gameType === 'listening' ? '听音辨词' : gameType === 'matching' ? '中英配对' : '单词填空'}
+                        </h1>
+                        <div className="w-12"></div>
+                    </div>
+                    <div className="flex-grow">
+                        {gameType === 'listening' && <GameListening words={activeWords} onComplete={handleGameComplete} onExit={() => setGameType('menu')} />}
+                        {gameType === 'matching' && <GameMatching words={activeWords} onComplete={handleGameComplete} onExit={() => setGameType('menu')} />}
+                        {gameType === 'spelling' && <GameSpelling words={activeWords} onComplete={handleGameComplete} onExit={() => setGameType('menu')} />}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
